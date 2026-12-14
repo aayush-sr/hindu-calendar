@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hindu Calendar</title>
+<style>
+:root{--bg:#000;--fg:#fff;--dim:#8c8c8c;--line:#2b2b2b;--edge:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000;--fg:#fff;--dim:#8c8c8c;--line:#2b2b2b;--edge:#fff}}
+:root[data-theme="dark"]{--bg:#000;--fg:#fff;--dim:#8c8c8c;--line:#2b2b2b;--edge:#fff}
+*{box-sizing:border-box;border-radius:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;margin:0 auto;padding:0 16px 48px;max-width:900px;overflow-x:hidden}
+</style>
+</head>
+<body>
+<header>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:28px 0 18px;border-bottom:1px solid var(--line)">
+<div style="font-size:12px;letter-spacing:.22em;text-transform:uppercase">Panchanga</div>
+<div id="hdrDate" style="font-size:12px;color:var(--dim)">Mon 14 Dec 2026</div>
+</div>
+<div style="padding:34px 0 26px">
+<div id="mainLine" style="font-size:clamp(26px,7vw,46px);line-height:1.1;font-weight:600;letter-spacing:-.01em">Margashirsha Shukla Panchami</div>
+<div id="subLine" style="margin-top:14px;color:var(--dim);font-size:13px">Shaka 1948 · Vikram 2083 · Parabhava samvatsara</div>
+</div>
+</header>
+
+<style>
+.nav{display:flex;gap:0;border:1px solid var(--edge)}
+.nav button,.nav input{flex:0 0 auto;background:var(--bg);color:var(--fg);border:0;border-right:1px solid var(--edge);font:inherit;padding:10px 14px;cursor:pointer}
+.nav input{flex:1 1 auto;min-width:0;cursor:text;color-scheme:dark}
+.nav button:last-child{border-right:0}
+.nav button:hover{background:var(--fg);color:var(--bg)}
+</style>
+<section class="nav" aria-label="Date">
+<button id="prev" type="button" aria-label="Previous day">&larr;</button>
+<input id="date" type="date" value="2026-12-14" aria-label="Gregorian date">
+<button id="today" type="button">Today</button>
+<button id="next" type="button" aria-label="Next day">&rarr;</button>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:24px}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 14px 16px;min-height:92px}
+.k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.v{font-size:17px;margin-top:8px}
+.s{font-size:12px;color:var(--dim);margin-top:4px}
+</style>
+<section class="grid" id="grid">
+<div class="cell"><div class="k">Tithi</div><div class="v" id="v-tithi">Panchami</div><div class="s" id="s-tithi">Shukla paksha · until 19:16</div></div>
+<div class="cell"><div class="k">Masa</div><div class="v" id="v-masa">Margashirsha</div><div class="s" id="s-masa">Amanta · new moons 9 Dec – 8 Jan</div></div>
+<div class="cell"><div class="k">Vara</div><div class="v" id="v-vara">Somavara</div><div class="s" id="s-vara">Monday</div></div>
+<div class="cell"><div class="k">Nakshatra</div><div class="v" id="v-nak">Shravana</div><div class="s" id="s-nak">Pada 4 · until 09:11</div></div>
+<div class="cell"><div class="k">Yoga</div><div class="v" id="v-yoga">Vyaghata</div><div class="s" id="s-yoga">until 13:03</div></div>
+<div class="cell"><div class="k">Karana</div><div class="v" id="v-kar">Balava</div><div class="s" id="s-kar">until 19:16</div></div>
+<div class="cell"><div class="k">Sunrise · Sunset</div><div class="v" id="v-sun">06:59 · 17:43</div><div class="s" id="s-sun">Day reckoned at sunrise</div></div>
+<div class="cell"><div class="k">Surya rashi</div><div class="v" id="v-srashi">Vrishchika 27.8°</div><div class="s" id="s-srashi">Solar month day 28 · since 16 Nov</div></div>
+<div class="cell"><div class="k">Chandra rashi</div><div class="v" id="v-crashi">Makara 22.2°</div><div class="s" id="s-crashi">Moon–Sun 54.4°</div></div>
+<div class="cell"><div class="k">Ritu · Ayana</div><div class="v" id="v-ritu">Hemanta</div><div class="s" id="s-ritu">Dakshinayana</div></div>
+<div class="cell"><div class="k">Years</div><div class="v" id="v-year">Shaka 1948</div><div class="s" id="s-year">Vikram 2083 (Chaitradi) · Kali 5127</div></div>
+<div class="cell"><div class="k">Ayanamsa</div><div class="v" id="v-ayan">Lahiri</div><div class="s" id="s-ayan">24° 14.0′ on this day</div></div>
+</section>
+
+<style>
+.set{margin-top:32px;border:1px solid var(--edge)}
+.set h2{margin:0;padding:12px 14px;font-size:11px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid var(--edge)}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.f{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.f label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.f select,.f input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);font:inherit;padding:8px 10px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.f select{background-image:linear-gradient(45deg,transparent 50%,var(--fg) 50%),linear-gradient(135deg,var(--fg) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.f select:focus,.f input:focus,.nav input:focus,.nav button:focus{outline:1px solid var(--fg);outline-offset:-1px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.hide{display:none!important}
+</style>
+<section class="set" aria-label="Settings">
+<h2>Settings</h2>
+<div class="rows">
+<div class="f"><label for="ayan">Ayanamsa</label>
+<select id="ayan">
+<option value="lahiri">Lahiri (Chitrapaksha)</option>
+<option value="raman">B. V. Raman</option>
+<option value="kp">Krishnamurti (KP)</option>
+<option value="fagan">Fagan-Bradley</option>
+<option value="tropical">None (Sayana, tropical)</option>
+<option value="custom">Custom</option>
+</select>
+<input id="custom" class="hide" type="number" step="0.0001" value="23.85709" aria-label="Custom ayanamsa in degrees at the year 2000">
+</div>
+<div class="f"><label for="sys">Month ends on</label>
+<select id="sys">
+<option value="amanta">New moon (Amanta)</option>
+<option value="purnimanta">Full moon (Purnimanta)</option>
+</select></div>
+<div class="f"><label for="yr">Vikram Samvat begins</label>
+<select id="yr">
+<option value="chaitradi">Chaitra (north)</option>
+<option value="kartikadi">Kartika (Gujarat)</option>
+</select></div>
+<div class="f"><label for="at">Reckon the day at</label>
+<select id="at">
+<option value="sunrise">Sunrise</option>
+<option value="time">A chosen time</option>
+</select>
+<input id="time" class="hide" type="time" value="12:00" aria-label="Time of day">
+</div>
+<div class="f"><label for="place">Place</label>
+<select id="place">
+<option value="ujjain">Ujjain</option>
+<option value="delhi">New Delhi</option>
+<option value="varanasi">Varanasi</option>
+<option value="mumbai">Mumbai</option>
+<option value="kolkata">Kolkata</option>
+<option value="chennai">Chennai</option>
+<option value="bengaluru">Bengaluru</option>
+<option value="kathmandu">Kathmandu</option>
+<option value="custom">Custom</option>
+</select></div>
+<div class="f"><label>Latitude · Longitude · UTC offset</label>
+<div class="trio">
+<input id="lat" type="number" step="0.0001" value="23.1765" aria-label="Latitude">
+<input id="lon" type="number" step="0.0001" value="75.7885" aria-label="Longitude, east positive">
+<input id="tz" type="number" step="0.25" value="5.5" aria-label="UTC offset in hours">
+</div></div>
+</div>
+</section>
+
+<style>
+.foot{margin-top:28px;color:var(--dim);font-size:12px;line-height:1.6}
+.foot p{margin:0 0 8px}
+</style>
+<footer class="foot">
+<p>Everything is worked out on this device. The page loads nothing from the network, so once it is open or saved it keeps working offline.</p>
+<p>Sun and Moon positions use truncated Meeus series, so end times are good to about a minute. A month with no solar ingress is marked Adhika. Times are shown for the place's UTC offset, with +1 for the next day.</p>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var D2R=Math.PI/180,R2D=180/Math.PI,J2000=2451545;
+function nrm(a){return((a%360)+360)%360}
+function sgn(a){return nrm(a+180)-180}
+function S(x){return Math.sin(x*D2R)}
+function C(x){return Math.cos(x*D2R)}
+function jdOf(ms){return ms/864e5+2440587.5}
+function msOf(jd){return(jd-2440587.5)*864e5}
+function dT(jd){var y=2000+(jd-J2000)/365.25,t,d;
+ if(y>=2005&&y<2050){t=y-2000;d=62.92+0.32217*t+0.005589*t*t}
+ else if(y>=1986&&y<2005){t=y-2000;d=63.86+0.3345*t-0.060374*t*t+0.0017275*t*t*t+0.000651814*t*t*t*t+0.00002373599*t*t*t*t*t}
+ else if(y>=1961&&y<1986){t=y-1975;d=45.45+1.067*t-t*t/260-t*t*t/718}
+ else if(y>=1941&&y<1961){t=y-1950;d=29.07+0.407*t-t*t/233+t*t*t/2547}
+ else if(y>=1920&&y<1941){t=y-1920;d=21.20+0.84493*t-0.0761*t*t+0.0020936*t*t*t}
+ else if(y>=1900&&y<1920){t=y-1900;d=-2.79+1.494119*t-0.0598939*t*t+0.0061966*t*t*t-0.000197*t*t*t*t}
+ else if(y>=2050&&y<2150){t=(y-1820)/100;d=-20+32*t*t-0.5628*(2150-y)}
+ else{t=(y-1820)/100;d=-20+32*t*t}
+ return d/86400}
+function Tc(jd){return(jd+dT(jd)-J2000)/36525}
+function nut(T){return -0.00478*S(125.04452-1934.136261*T)}
+function sunL(jd){var T=Tc(jd),L0=280.46646+36000.76983*T+0.0003032*T*T,M=nrm(357.52911+35999.05029*T-0.0001537*T*T);
+ var c=(1.914602-0.004817*T-0.000014*T*T)*S(M)+(0.019993-0.000101*T)*S(2*M)+0.000289*S(3*M);
+ return nrm(L0+c-0.00569+nut(T))}
+var MT=[[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],[2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],[2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],[0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],[2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],[2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],[2,1,-2,0,691],[2,-1,0,-2,596],[4,0,1,0,549],[0,0,4,0,537],[4,-1,0,0,520],[1,0,-2,0,-487],[2,1,0,-2,-399],[0,0,2,-2,-381],[1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],[2,-1,2,0,327],[0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294]];
+function moonL(jd){var T=Tc(jd),T2=T*T,T3=T2*T,T4=T3*T;
+ var Lp=nrm(218.3164477+481267.88123421*T-0.0015786*T2+T3/538841-T4/65194000);
+ var D=nrm(297.8501921+445267.1114034*T-0.0018819*T2+T3/545868-T4/113065000);
+ var M=nrm(357.5291092+35999.0502909*T-0.0001536*T2+T3/24490000);
+ var Mp=nrm(134.9633964+477198.8675055*T+0.0087414*T2+T3/69699-T4/14712000);
+ var F=nrm(93.2720950+483202.0175233*T-0.0036539*T2-T3/3526000+T4/863310000);
+ var E=1-0.002516*T-0.0000074*T2,s=0,i,r,v;
+ for(i=0;i<MT.length;i++){r=MT[i];v=r[4]*S(r[0]*D+r[1]*M+r[2]*Mp+r[3]*F);if(r[1]===1||r[1]===-1)v*=E;else if(r[1]!==0)v*=E*E;s+=v}
+ s+=3958*S(119.75+131.849*T)+1962*S(Lp-F)+318*S(53.09+479264.29*T);
+ return nrm(Lp+s/1e6+nut(T))}
+var AY={lahiri:23.85709,raman:22.41079,kp:23.76208,fagan:24.73595,tropical:0};
+var AYN={lahiri:"Lahiri",raman:"Raman",kp:"Krishnamurti",fagan:"Fagan-Bradley",tropical:"Sayana",custom:"Custom"};
+function ayan(jd,o){if(o.ayan==="tropical")return 0;var a0=o.ayan==="custom"?(+o.custom||0):AY[o.ayan],T=Tc(jd);return a0+(5028.796195*T+1.1054348*T*T)/3600}
+function elong(jd){return nrm(moonL(jd)-sunL(jd))}
+function solve(fn,target,t,rate){for(var i=0;i<50;i++){var d=sgn(target-fn(t));t+=d/rate;if(Math.abs(d)<1e-6)break}return t}
+function sunEq(jd){var T=(jd-J2000)/36525,l=sunL(jd),e=23.439291-0.0130042*T;
+ return{ra:nrm(Math.atan2(C(e)*S(l),C(l))*R2D),dec:Math.asin(S(e)*S(l))*R2D}}
+function gmst(jd){return nrm(280.46061837+360.98564736629*(jd-J2000))}
+function riseSet(ut0,lat,lon,rise){var t=ut0+0.5-lon/360+(rise?-0.25:0.25);
+ for(var i=0;i<8;i++){var q=sunEq(t),ch=(S(-0.8333)-S(lat)*S(q.dec))/(C(lat)*C(q.dec));
+  if(ch>1||ch<-1)return null;var H0=Math.acos(ch)*R2D,H=sgn(gmst(t)+lon-q.ra),dt=sgn((rise?-H0:H0)-H)/360.98564736629;
+  t+=dt;if(Math.abs(dt)<1e-7)break}
+ return t}
+
+var TN=["Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dvadashi","Trayodashi","Chaturdashi"];
+var NK=["Ashvini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+var YG=["Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyana","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"];
+var KC=["Bava","Balava","Kaulava","Taitila","Garaja","Vanija","Vishti"];
+var MS=["Chaitra","Vaishakha","Jyeshtha","Ashadha","Shravana","Bhadrapada","Ashvin","Kartika","Margashirsha","Pausha","Magha","Phalguna"];
+var RS=["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vrishchika","Dhanu","Makara","Kumbha","Meena"];
+var VR=["Ravivara","Somavara","Mangalavara","Budhavara","Guruvara","Shukravara","Shanivara"];
+var WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var WS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var RT=["Vasanta","Grishma","Varsha","Sharad","Hemanta","Shishira"];
+var SV=["Prabhava","Vibhava","Shukla","Pramoda","Prajapati","Angirasa","Shrimukha","Bhava","Yuva","Dhatri","Ishvara","Bahudhanya","Pramathi","Vikrama","Vrisha","Chitrabhanu","Svabhanu","Tarana","Parthiva","Vyaya","Sarvajit","Sarvadhari","Virodhi","Vikriti","Khara","Nandana","Vijaya","Jaya","Manmatha","Durmukhi","Hevilambi","Vilambi","Vikari","Sharvari","Plava","Shubhakrit","Shobhakrit","Krodhi","Vishvavasu","Parabhava","Plavanga","Kilaka","Saumya","Sadharana","Virodhikrit","Paridhavi","Pramadi","Ananda","Rakshasa","Nala","Pingala","Kalayukti","Siddharthi","Raudra","Durmati","Dundubhi","Rudhirodgari","Raktakshi","Krodhana","Akshaya"];
+function tithiName(ti){return ti===14?"Purnima":ti===29?"Amavasya":TN[ti%15]}
+function karanaName(k){return k===0?"Kimstughna":k===57?"Shakuni":k===58?"Chatushpada":k===59?"Naga":KC[(k-1)%7]}
+
+function panch(o){
+ var ut0=jdOf(Date.UTC(o.y,o.m-1,o.d)),jd0=ut0-o.tz/24;
+ var sr=riseSet(ut0,o.lat,o.lon,true),ss=riseSet(ut0,o.lat,o.lon,false),jd,before=false;
+ if(o.at==="time"){var hm=(o.time||"12:00").split(":");jd=jd0+((+hm[0])+(+hm[1]||0)/60)/24;if(sr&&jd<sr)before=true}
+ else jd=sr||jd0+0.5;
+ var su=sunL(jd),mo=moonL(jd),a=ayan(jd,o),ssd=nrm(su-a),smd=nrm(mo-a),e=nrm(mo-su);
+ function sid(t){return nrm(moonL(t)-ayan(t,o))}
+ function ysum(t){return nrm(sunL(t)+moonL(t)-2*ayan(t,o))}
+ function ssun(t){return nrm(sunL(t)-ayan(t,o))}
+ var ti=Math.floor(e/12),tiT=((ti+1)*12)%360,tiEnd=solve(elong,tiT,jd+((ti+1)*12-e)/12.19,12.19);
+ var nkW=360/27,nk=Math.floor(smd/nkW),nkEnd=solve(sid,((nk+1)*nkW)%360,jd+((nk+1)*nkW-smd)/13.18,13.18);
+ var yv=nrm(ssd+smd),yg=Math.floor(yv/nkW),ygEnd=solve(ysum,((yg+1)*nkW)%360,jd+((yg+1)*nkW-yv)/14.17,14.17);
+ var kr=Math.floor(e/6),krEnd=solve(elong,((kr+1)*6)%360,jd+((kr+1)*6-e)/12.19,12.19);
+ var pn=solve(elong,0,jd-e/12.19,12.19),nn=solve(elong,0,jd+(360-e)/12.19,12.19);
+ var r1=Math.floor(ssun(pn)/30),r2=Math.floor(ssun(nn)/30);
+ var am=(r1+1)%12,adh=r1===r2,ksh=((r2-r1+12)%12)===2;
+ var shukla=ti<15,mi=am,madh=adh;
+ if(o.sys==="purnimanta"&&!shukla&&!adh){mi=(am+1)%12;madh=false}
+ var shaka=o.y-78-((am>=9&&o.m<=5)?1:0),vs=shaka+135;if(o.yr==="kartikadi"&&am<7)vs-=1;
+ var wd=new Date(Date.UTC(o.y,o.m-1,o.d)).getUTCDay();if(before)wd=(wd+6)%7;
+ var sr0=Math.floor(ssd/30),sank=solve(ssun,sr0*30,jd-(ssd-sr0*30)/0.9856,0.9856);
+ var cr=Math.floor(smd/30),pada=Math.floor((smd%nkW)/(nkW/4))+1;
+ var sTrop=nrm(su),utt=(sr0>=9||sr0<=2);
+ return{jd:jd,jd0:jd0,sr:sr,ss:ss,before:before,ti:ti,tiEnd:tiEnd,shukla:shukla,nk:nk,pada:pada,nkEnd:nkEnd,yg:yg,ygEnd:ygEnd,kr:kr,krEnd:krEnd,
+  am:am,mi:mi,adh:madh,ksh:ksh,pn:pn,nn:nn,shaka:shaka,vs:vs,kali:shaka+3179,sv:SV[(shaka+11)%60],wd:wd,srashi:sr0,sdeg:ssd-sr0*30,sank:sank,
+  cr:cr,cdeg:smd-cr*30,ritu:RT[Math.floor(am/2)],ayana:utt?"Uttarayana":"Dakshinayana",ay:a,e:e,sTrop:sTrop}}
+
+if(typeof document==="undefined"){globalThis.P={panch:panch,elong:elong,sunL:sunL,moonL:moonL,solve:solve,riseSet:riseSet,jdOf:jdOf,msOf:msOf,tithiName:tithiName,MS:MS,NK:NK};return}
+
+var $=function(id){return document.getElementById(id)};
+var PL={ujjain:[23.1765,75.7885,5.5],delhi:[28.6139,77.209,5.5],varanasi:[25.3176,82.9739,5.5],mumbai:[19.076,72.8777,5.5],kolkata:[22.5726,88.3639,5.5],chennai:[13.0827,80.2707,5.5],bengaluru:[12.9716,77.5946,5.5],kathmandu:[27.7172,85.324,5.75]};
+var KEYS=["ayan","custom","sys","yr","at","time","place","lat","lon","tz"];
+function pad(n){return(n<10?"0":"")+n}
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function opts(){var o={};KEYS.forEach(function(k){o[k]=$(k).value});o.lat=+o.lat;o.lon=+o.lon;o.tz=+o.tz;
+ var p=$("date").value.split("-");o.y=+p[0];o.m=+p[1];o.d=+p[2];return o}
+function tm(jd,o,base){if(jd==null)return"—";var d=new Date(msOf(jd)+o.tz*36e5),
+ s=pad(d.getUTCHours())+":"+pad(d.getUTCMinutes()),days=Math.round((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(o.y,o.m-1,o.d))/864e5);
+ return s+(days>0?" +"+days:days<0?" "+days:"")}
+function dstr(jd,o){var d=new Date(msOf(jd)+o.tz*36e5);return d.getUTCDate()+" "+MN[d.getUTCMonth()]}
+function set(id,t){$(id).textContent=t}
+function render(){
+ var o=opts();if(!o.y||isNaN(o.lat)||isNaN(o.lon)||isNaN(o.tz))return;
+ $("custom").classList.toggle("hide",o.ayan!=="custom");$("time").classList.toggle("hide",o.at!=="time");
+ try{KEYS.forEach(function(k){localStorage.setItem("hc_"+k,$(k).value)})}catch(_){}
+ var r=panch(o),paksha=r.shukla?"Shukla":"Krishna",tn=tithiName(r.ti),
+  masa=(r.adh?"Adhika ":"")+MS[r.mi]+(r.ksh?" (Kshaya "+MS[(r.am+1)%12]+")":"");
+ set("hdrDate",WS[new Date(Date.UTC(o.y,o.m-1,o.d)).getUTCDay()]+" "+o.d+" "+MN[o.m-1]+" "+o.y);
+ set("mainLine",masa+" "+paksha+" "+tn);
+ set("subLine","Shaka "+r.shaka+" · Vikram "+r.vs+" · "+r.sv+" samvatsara");
+ set("v-tithi",tn);set("s-tithi",paksha+" paksha · until "+tm(r.tiEnd,o));
+ set("v-masa",masa);set("s-masa",(o.sys==="amanta"?"Amanta":"Purnimanta")+" · new moons "+dstr(r.pn,o)+" – "+dstr(r.nn,o));
+ set("v-vara",VR[r.wd]);set("s-vara",WD[r.wd]+(r.before?" (before sunrise)":""));
+ set("v-nak",NK[r.nk]);set("s-nak","Pada "+r.pada+" · until "+tm(r.nkEnd,o));
+ set("v-yoga",YG[r.yg]);set("s-yoga","until "+tm(r.ygEnd,o));
+ set("v-kar",karanaName(r.kr));set("s-kar","until "+tm(r.krEnd,o));
+ set("v-sun",tm(r.sr,o)+" · "+tm(r.ss,o));set("s-sun",(o.at==="sunrise"?"Day reckoned at sunrise":"Day reckoned at "+o.time));
+ set("v-srashi",RS[r.srashi]+" "+r.sdeg.toFixed(1)+"°");set("s-srashi","Solar month day "+(Math.floor(r.jd-r.sank)+1)+" · since "+dstr(r.sank,o));
+ set("v-crashi",RS[r.cr]+" "+r.cdeg.toFixed(1)+"°");set("s-crashi","Moon–Sun "+r.e.toFixed(1)+"°");
+ set("v-ritu",r.ritu);set("s-ritu",r.ayana);
+ set("v-year","Shaka "+r.shaka);set("s-year","Vikram "+r.vs+(o.yr==="kartikadi"?" (Kartikadi)":" (Chaitradi)")+" · Kali "+r.kali);
+ var ad=Math.floor(r.ay),am=(r.ay-ad)*60;
+ set("v-ayan",AYN[o.ayan]);set("s-ayan",o.ayan==="tropical"?"Tropical zodiac, 0°":ad+"° "+am.toFixed(1)+"′ on this day");
+}
+function shift(n){var p=$("date").value.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);$("date").value=iso(d);render()}
+try{KEYS.forEach(function(k){var v=localStorage.getItem("hc_"+k);if(v!==null)$(k).value=v})}catch(_){}
+$("date").value=iso(new Date());
+$("place").addEventListener("change",function(){var p=PL[this.value];if(p){$("lat").value=p[0];$("lon").value=p[1];$("tz").value=p[2]}render()});
+["lat","lon","tz"].forEach(function(k){$(k).addEventListener("input",function(){$("place").value="custom";render()})});
+["ayan","custom","sys","yr","at","time","date"].forEach(function(k){$(k).addEventListener("input",render);$(k).addEventListener("change",render)});
+$("prev").onclick=function(){shift(-1)};$("next").onclick=function(){shift(1)};
+$("today").onclick=function(){$("date").value=iso(new Date());render()};
+document.addEventListener("keydown",function(ev){if(ev.target.tagName==="INPUT"||ev.target.tagName==="SELECT")return;if(ev.key==="ArrowLeft")shift(-1);if(ev.key==="ArrowRight")shift(1)});
+render();
+})();
+</script>
+</body>
+</html>
